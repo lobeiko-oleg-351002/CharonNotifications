@@ -5,27 +5,16 @@ EXPOSE 8080
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
 
-# Copy NuGet config and restore packages
-COPY ["nuget-packages/", "/nuget-packages/"]
-RUN if [ -d "/nuget-packages" ] && [ "$(ls -A /nuget-packages/*.nupkg 2>/dev/null)" ]; then \
-        dotnet nuget add source /nuget-packages --name local-packages; \
-    fi
-
-# Copy project files
-COPY ["CharonNotifications/src/CharonNotifications/CharonNotifications.csproj", "CharonNotifications/src/CharonNotifications/"]
-COPY ["CharonDbContext/src/CharonDbContext/CharonDbContext.csproj", "CharonDbContext/src/CharonDbContext/"]
+# Copy solution and project files
+COPY ["CharonNotifications.sln", "."]
+COPY ["CharonNotifications/CharonNotifications.csproj", "CharonNotifications/"]
 
 # Restore dependencies
-WORKDIR "/src/CharonNotifications/src/CharonNotifications"
-RUN dotnet restore "CharonNotifications.csproj"
+RUN dotnet restore "CharonNotifications/CharonNotifications.csproj"
 
-# Copy all source files
-WORKDIR /src
-COPY ["CharonNotifications/src/CharonNotifications/", "CharonNotifications/src/CharonNotifications/"]
-COPY ["CharonDbContext/src/CharonDbContext/", "CharonDbContext/src/CharonDbContext/"]
-
-# Build
-WORKDIR "/src/CharonNotifications/src/CharonNotifications"
+# Copy everything else and build
+COPY . .
+WORKDIR "/src/CharonNotifications"
 RUN dotnet build "CharonNotifications.csproj" -c Release -o /app/build
 
 FROM build AS publish
